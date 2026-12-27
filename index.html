@@ -471,6 +471,24 @@
   </main>
 </div>
 
+<script>
+/* تشخيص: لو التطبيق ما كملش تحميل، يظهر سبب المشكلة على الشاشة بدل صفحة فاضية */
+(function () {
+  var errs = [];
+  function add(m) { errs.push(String(m)); }
+  window.addEventListener("error", function (e) { add((e && e.message) || (e && e.target && (e.target.src || e.target.href) ? "تعذر تحميل: " + (e.target.src || e.target.href) : "error")); }, true);
+  window.addEventListener("unhandledrejection", function (e) { add((e.reason && (e.reason.code || e.reason.message)) || e.reason); });
+  window.__shDiag = function () {
+    var shown = document.querySelectorAll("section.panel:not(.hidden)").length;
+    if (shown) return;
+    var d = document.createElement("div");
+    d.style.cssText = "margin:12px;padding:14px;border:2px solid #b91c1c;background:#fef2f2;color:#7f1d1d;border-radius:12px;direction:rtl;font:14px/1.8 system-ui;word-break:break-word";
+    d.innerHTML = "<b>التطبيق لم يكتمل التحميل.</b><br>الأسباب المحتملة: النت ضعيف، أو إعداد Firebase غلط، أو Authentication غير مفعّل.<br><small dir='ltr'>" + (errs.length ? errs.slice(0, 5).join("<br>").replace(/</g, "&lt;") : "no error captured") + "</small>";
+    document.body.insertBefore(d, document.body.firstChild.nextSibling);
+  };
+  setTimeout(function () { window.__shDiag(); }, 9000);
+})();
+</script>
 <script type="module">
   import { firebaseConfig } from "./firebase-config.js";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";

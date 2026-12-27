@@ -4,5 +4,5 @@ export const firebaseConfig = {
   projectId: "sweet-home-hr1",
   storageBucket: "sweet-home-hr1.firebasestorage.app",
   messagingSenderId: "1058828939837",
-  appId: "1:1058828939837:web:61d0514867d4e41a663054"
+  appId: "1:1058828939837:web:8a40e5c053fbae97663054"
 };

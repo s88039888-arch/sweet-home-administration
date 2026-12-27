@@ -1,47 +1,63 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signed() { return request.auth != null; }
-    function hasProf() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
-    function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function admin() { return hasProf() && prof().role == 'admin'; }
-    function setupOpen() { return !exists(/databases/$(database)/documents/meta/setup); }
+    function signedIn() { return request.auth != null; }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function activeUser() { return signedIn() && profile().active == true; }
+    function isAdmin() { return activeUser() && profile().role == 'admin'; }
+    function isBranchManager() {
+      return activeUser() && profile().role == 'branch_manager';
+    }
+    function managesBranch(branchId) {
+      return isAdmin() || (isBranchManager() && profile().branchId == branchId);
+    }
 
-    match /meta/{id} {
-      allow read: if signed();
-      allow create: if signed() && id == 'setup' && setupOpen() && request.resource.data.by == request.auth.uid;
+    match /users/{uid} {
+      allow get: if activeUser() && (request.auth.uid == uid || isAdmin()
+        || (isBranchManager() && resource.data.branchId == profile().branchId));
+      allow list: if isAdmin() || isBranchManager();
+      // لا يمكن إنشاء أو ترقية مدير عام من التطبيق.
+      allow create, update, delete: if isAdmin()
+        && request.resource.data.role in ['employee', 'branch_manager'];
     }
-    match /users/{u} {
-      allow read: if signed() && (request.auth.uid == u || admin());
-      allow write: if admin() || (signed() && request.auth.uid == u && setupOpen()
-        && request.resource.data.role == 'admin'
-        && request.resource.data.keys().hasOnly(['name','email','role'])
-        && existsAfter(/databases/$(database)/documents/meta/setup));
-    }
-    match /branches/{id} {
-      allow read: if signed();
-      allow write: if admin();
-    }
+
     match /attendance/{id} {
-      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
-      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
-        && id == request.auth.uid + '_' + request.resource.data.date
-        && request.resource.data.br == prof().br;
-      allow update: if admin() || (hasProf() && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist']));
+      allow create: if activeUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.branchId == profile().branchId
+        && request.resource.data.type in ['in', 'out'];
+      allow read: if activeUser() && (resource.data.uid == request.auth.uid
+        || managesBranch(resource.data.branchId));
+      allow update, delete: if isAdmin()
+        || (isBranchManager() && profile().branchId == resource.data.branchId);
     }
-    match /leaves/{id} {
-      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
-      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.st == 'pending'
-        && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة'];
-      allow update: if admin();
+
+    match /requests/{id} {
+      allow create: if activeUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.branchId == profile().branchId;
+      allow read: if activeUser() && (resource.data.uid == request.auth.uid
+        || managesBranch(resource.data.branchId));
+      allow update: if isAdmin()
+        || (isBranchManager() && profile().branchId == resource.data.branchId);
+      allow delete: if isAdmin();
     }
-    match /tasks/{id} {
-      allow read: if admin() || (hasProf() && resource.data.br == prof().br);
-      allow create, delete: if admin();
-      allow update: if admin() || (hasProf() && resource.data.br == prof().br
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']));
+
+    match /employeeInvites/{id} {
+      allow create: if isAdmin()
+        || (isBranchManager() && request.resource.data.branchId == profile().branchId);
+      allow read: if isAdmin()
+        || (isBranchManager() && resource.data.branchId == profile().branchId);
+      allow update, delete: if isAdmin();
     }
+
+    match /branches/{branchId} {
+      allow read: if activeUser();
+      allow write: if isAdmin();
+    }
+
+    match /{document=**} { allow read, write: if false; }
   }
 }

@@ -1,22 +1,31 @@
-# Sweet Home HR
+# Sweet Home HR – نسخة مرتبطة بإعدادات Firebase
 
-تطبيق PWA لإدارة الحضور والموارد البشرية لفروع Sweet Home (Firebase Auth + Firestore).
+هذه الحزمة تحتوي على تطبيق ويب تجريبي (PWA) في `v10.html` وقواعد Firestore في `firestore.rules`.
 
-## الملفات
-- `index.html` — التطبيق كله (واجهة + منطق).
-- `firebase-config.js` — **الملف الوحيد اللي تعدّله**: الصق فيه قيم Firebase.
-- `firestore.rules` — قواعد الحماية. **لازم تتنشر في Firebase Console ← Firestore ← Rules.**
-- `sw.js`, `manifest.webmanifest`, `icon-*.png` — تثبيت التطبيق على الموبايل.
+## إعداد Firebase
+تم وضع إعدادات تطبيق الويب التي زودنا بها داخل `v10.html` لمشروع:
+`sweet-home-hr-6d3a0`
 
-## النشر (GitHub Pages)
-1. ارفع كل الملفات في جذر مستودع GitHub.
-2. Settings ← Pages ← Deploy from branch (main / root).
-3. انشر `firestore.rules` في Firebase.
-4. أول حساب: أنشئ مستخدمًا في Firebase Authentication، وأضف له وثيقة في `users/{uid}` فيها `role: "owner"` و`active: true` و`name`.
+قبل الاستخدام:
+1. في Firebase Console افتح Authentication ثم Sign-in method وفعّل Email/Password.
+2. افتح Firestore Database وأنشئ قاعدة بيانات.
+3. انشر قواعد `firestore.rules` من تبويب Firestore → Rules.
+4. أضف تطبيق الويب إلى Authorized domains إذا لزم.
+5. افتح `v10.html` عبر استضافة HTTPS.
 
-## المجموعات (Collections)
-users, branches, attendance, leaves, permissions, tasks, achievements, ledger, attempts, audit.
+## الفروع والمناوبات المعرّفة
+- السلام: 10:00–17:00 و17:00–01:00.
+- الترعة: 10:00–18:00 و18:00–02:00.
+- قناة السويس: 10:00–17:00 و17:00–01:00.
 
-## ملاحظات
-- فروع بدون إحداثيات GPS بتشتغل من غير قيد موقع.
-- قد يطلب Firestore فهرسًا (Index) لبعض الاستعلامات؛ الرسالة بتظهر برابط إنشائه.
+يجب على المدير بعد الدخول ضبط إحداثيات GPS الحقيقية لكل فرع من شاشة الفرع. لا توجد إحداثيات في الملفات الحالية.
+
+## تفعيل أول مدير
+أنشئ حسابًا أولًا في Firebase Authentication باستخدام البريد وكلمة المرور. افتح التطبيق وسجّل الدخول بهذا الحساب؛ إذا كانت قاعدة البيانات فارغة ستظهر شاشة تفعيل المدير الأول.
+
+## حدود النسخة الحالية
+- إعدادات Firebase موضوعة، لكن لم يتم اختبار الاتصال بمشروع Firebase أو نشر التطبيق من هنا.
+- الحضور يتحقق من موقع GPS فقط. لا توجد مطابقة وجه حقيقية أو liveness؛ لا تستخدم هذه النسخة لإثبات الهوية بالبصمة.
+- التطبيق الحالي لا يحتوي على تكامل Firebase Storage لتخزين قوالب/صور الوجه.
+- الصلاحيات وقواعد Firestore في الملف تحتاج مراجعة واختبارًا عمليًا قبل إدخال بيانات موظفين حقيقية.
+- هذه الحزمة لا تنتج APK؛ يمكن استضافتها HTTPS ثم تثبيتها كتطبيق ويب تقدمي إذا اكتملت الإعدادات.

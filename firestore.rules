@@ -1,63 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function profile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-    function activeUser() { return signedIn() && profile().active == true; }
-    function isAdmin() { return activeUser() && profile().role == 'admin'; }
-    function isBranchManager() {
-      return activeUser() && profile().role == 'branch_manager';
-    }
-    function managesBranch(branchId) {
-      return isAdmin() || (isBranchManager() && profile().branchId == branchId);
-    }
+    function signedIn(){ return request.auth != null; }
+    function me(){ return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin(){ return signedIn() && me().role == 'admin'; }
+    function isManager(){ return signedIn() && me().role in ['admin','branch_manager']; }
+    function sameBranch(b){ return signedIn() && (me().role == 'admin' || (me().role == 'branch_manager' && me().branchId == b)); }
 
     match /users/{uid} {
-      allow get: if activeUser() && (request.auth.uid == uid || isAdmin()
-        || (isBranchManager() && resource.data.branchId == profile().branchId));
-      allow list: if isAdmin() || isBranchManager();
-      // لا يمكن إنشاء أو ترقية مدير عام من التطبيق.
-      allow create, update, delete: if isAdmin()
-        && request.resource.data.role in ['employee', 'branch_manager'];
-    }
-
-    match /attendance/{id} {
-      allow create: if activeUser()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.branchId == profile().branchId
-        && request.resource.data.type in ['in', 'out'];
-      allow read: if activeUser() && (resource.data.uid == request.auth.uid
-        || managesBranch(resource.data.branchId));
-      allow update, delete: if isAdmin()
-        || (isBranchManager() && profile().branchId == resource.data.branchId);
-    }
-
-    match /requests/{id} {
-      allow create: if activeUser()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.branchId == profile().branchId;
-      allow read: if activeUser() && (resource.data.uid == request.auth.uid
-        || managesBranch(resource.data.branchId));
-      allow update: if isAdmin()
-        || (isBranchManager() && profile().branchId == resource.data.branchId);
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || (me().role == 'branch_manager' && resource.data.branchId == me().branchId));
+      // إنشاء أول مدير يتم يدويًا من Firebase Console بعد إنشاء حسابه. لا تسمح للعميل بمنح نفسه دور admin.
+      allow create: if isAdmin() && request.resource.data.role in ['employee','branch_manager'];
+      allow update: if isAdmin() && request.resource.data.role in ['employee','branch_manager'];
       allow delete: if isAdmin();
     }
-
+    match /attendance/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || sameBranch(resource.data.branchId));
+      allow update, delete: if isManager() && sameBranch(resource.data.branchId);
+    }
+    match /requests/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || sameBranch(resource.data.branchId));
+      allow update: if isManager() && sameBranch(resource.data.branchId);
+      allow delete: if isAdmin();
+    }
     match /employeeInvites/{id} {
-      allow create: if isAdmin()
-        || (isBranchManager() && request.resource.data.branchId == profile().branchId);
-      allow read: if isAdmin()
-        || (isBranchManager() && resource.data.branchId == profile().branchId);
+      allow create: if isManager() && sameBranch(request.resource.data.branchId);
+      allow read: if isManager();
       allow update, delete: if isAdmin();
     }
-
-    match /branches/{branchId} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
+    match /faceApprovals/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, update: if isManager();
+      allow delete: if isAdmin();
     }
-
-    match /{document=**} { allow read, write: if false; }
+    match /meta/{id} { allow read: if isAdmin(); allow write: if false; }
   }
 }

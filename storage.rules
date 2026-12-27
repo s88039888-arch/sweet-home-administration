@@ -1,2 +1,9 @@
-// غير مستخدمة حاليًا: Firebase Storage يتطلب تفعيل خطة Blaze في المشروع الحالي.
-// لا تنشر هذه القواعد ولا تعتمد على رفع الصور قبل مراجعة إعدادات الفوترة.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /face-enrollment/{uid}/{fileName} {
+      allow write: if request.auth != null && request.auth.uid == uid && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow read: if request.auth != null && (request.auth.uid == uid || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin','branch_manager']);
+    }
+  }
+}

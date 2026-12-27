@@ -6,6 +6,6 @@ export const firebaseConfig = {
   projectId: "sweet-home-hr-new",
   storageBucket: "sweet-home-hr-new.firebasestorage.app",
   messagingSenderId: "570898252341",
-  appId: "1:570898252341:web:04e9369e3e1aff9930277c",
-  measurementId: "G-EZK3VG18SY"
+  appId: "1:570898252341:web:64eb56d9946d3e6030277c",
+  measurementId: "G-L1WQQSEBM3"
 };

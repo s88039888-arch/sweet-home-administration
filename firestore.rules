@@ -1,153 +1,47 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
+    function signed() { return request.auth != null; }
+    function hasProf() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function admin() { return hasProf() && prof().role == 'admin'; }
+    function setupOpen() { return !exists(/databases/$(database)/documents/meta/setup); }
 
-    function profile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    match /meta/{id} {
+      allow read: if signed();
+      allow create: if signed() && id == 'setup' && setupOpen() && request.resource.data.by == request.auth.uid;
     }
-
-    function activeUser() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && profile().get('active', true) != false;
+    match /users/{u} {
+      allow read: if signed() && (request.auth.uid == u || admin());
+      allow write: if admin() || (signed() && request.auth.uid == u && setupOpen()
+        && request.resource.data.role == 'admin'
+        && request.resource.data.keys().hasOnly(['name','email','role'])
+        && existsAfter(/databases/$(database)/documents/meta/setup));
     }
-
-    function owner() {
-      return activeUser() && profile().role == 'owner';
+    match /branches/{id} {
+      allow read: if signed();
+      allow write: if admin();
     }
-
-    function manager() {
-      return activeUser() && profile().role == 'manager';
+    match /attendance/{id} {
+      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
+      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.br == prof().br;
+      allow update: if admin() || (hasProf() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist']));
     }
-
-    function sameBranch(branchId) {
-      return activeUser() && profile().branchId == branchId;
+    match /leaves/{id} {
+      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
+      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.st == 'pending'
+        && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة'];
+      allow update: if admin();
     }
-
-    // User profiles: employees can read only their own profile.
-    // Managers can read profiles from their own branch; only the owner can change accounts/roles.
-    match /users/{userId} {
-      allow get: if owner()
-        || (activeUser() && request.auth.uid == userId)
-        || (manager() && resource.data.branchId == profile().branchId);
-      allow list: if owner()
-        || (manager() && resource.data.branchId == profile().branchId);
-      allow create, delete: if owner();
-      // الحسابات (والدور والفرع وبصمة الوجه) يغيّرها المدير العام فقط. مدير الفرع يغيّر حقلي shift وweeklyOff فقط لموظفي فرعه.
-      allow update: if owner()
-        || (manager()
-          && resource.data.branchId == profile().branchId
-          && !(resource.data.get('role', 'employee') in ['owner', 'manager'])
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shift', 'weeklyOff'])
-          && request.resource.data.get('shift', 1) in [1, 2]
-          && request.resource.data.get('weeklyOff', -1) in [-1, 0, 1, 2, 3, 4, 5, 6]);
-    }
-
-    // Branches: non-owners can read only their assigned branch.
-    match /branches/{branchId} {
-      allow get: if owner() || sameBranch(branchId);
-      allow list: if owner();
-      allow create, update, delete: if owner();
-    }
-
-    // Attendance: employees read their own records, managers their branch, owner all.
-    match /attendance/{recordId} {
-      allow read: if owner()
-        || (activeUser() && resource.data.userId == request.auth.uid)
-        || (manager() && resource.data.branchId == profile().branchId);
-      allow create: if activeUser()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.branchId == profile().branchId
-        && request.resource.data.date is string
-        && request.resource.data.time == request.time
-        && request.resource.data.type in ['in', 'out'];
-      allow update, delete: if owner();
-    }
-
-    // Rejected attendance attempts (outside the allowed area, location denied/unavailable).
-    match /attempts/{attemptId} {
-      allow read: if owner()
-        || (manager() && resource.data.branchId == profile().branchId);
-      allow create: if activeUser()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.branchId == profile().branchId
-        && request.resource.data.time == request.time;
-      allow update, delete: if false;
-    }
-
-    // Ledger: bonuses, incentives, deductions, advances, penalties. Owner and branch managers record;
-    // employees read only their own; only the owner can delete. Entries are never edited.
-    match /ledger/{entryId} {
-      allow read: if owner()
-        || (activeUser() && resource.data.userId == request.auth.uid)
-        || (manager() && resource.data.branchId == profile().branchId);
-      allow create: if (owner()
-          || (manager()
-            && request.resource.data.branchId == profile().branchId
-            && request.resource.data.userId != request.auth.uid
-            && get(/databases/$(database)/documents/users/$(request.resource.data.userId)).data.branchId == request.resource.data.branchId))
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.amount is number
-        && request.resource.data.amount > 0
-        && request.resource.data.kind in ['bonus', 'incentive', 'addition', 'overtime', 'deduction', 'advance', 'penalty'];
-      allow update: if false;
-      allow delete: if owner();
-    }
-
-    // Audit log of administrative operations: written by owner/managers, readable by the owner only, immutable.
-    match /audit/{logId} {
-      allow read: if owner();
-      allow create: if (owner() || manager())
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
-    }
-
-    // Leave requests: employee submits/reads own; manager reviews own branch; owner oversees all.
-    match /leaves/{leaveId} {
-      allow read: if owner()
-        || (activeUser() && resource.data.userId == request.auth.uid)
-        || (manager() && resource.data.branchId == profile().branchId);
-      allow create: if activeUser()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.branchId == profile().branchId
-        && request.resource.data.status == 'pending';
-      allow update: if owner()
-        || (manager()
-          && resource.data.branchId == profile().branchId
-          && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'reviewedBy', 'reviewedAt', 'to', 'open', 'returnedAt'])
-          && request.resource.data.reviewedBy == request.auth.uid);
-      allow delete: if owner();
-    }
-
-    // Branch reporting data is visible only to the owner and the manager of that branch.
-    match /achievements/{recordId} {
-      allow read: if owner() || (manager() && resource.data.branchId == profile().branchId);
-      allow write: if owner();
-    }
-
-    match /permissions/{recordId} {
-      allow read: if owner() || (manager() && resource.data.branchId == profile().branchId);
-      allow write: if owner();
-    }
-
-    match /tasks/{taskId} {
-      allow read: if owner() || (manager() && resource.data.branchId == profile().branchId);
-      allow create, delete: if owner();
-      allow update: if owner()
-        || (manager()
-          && resource.data.branchId == profile().branchId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']));
-    }
-
-    // Everything not explicitly allowed above is private by default.
-    match /{document=**} {
-      allow read, write: if false;
+    match /tasks/{id} {
+      allow read: if admin() || (hasProf() && resource.data.br == prof().br);
+      allow create, delete: if admin();
+      allow update: if admin() || (hasProf() && resource.data.br == prof().br
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']));
     }
   }
 }

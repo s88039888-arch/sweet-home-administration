@@ -58,17 +58,50 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .task.d span{text-decoration:line-through;color:var(--mu)}
 .emp{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}
 .demo{font-size:12px;color:var(--mu);background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:14px}
+
+/* Sweet Home HR v11 — Arabic Nova-inspired visual refresh */
+:root{--bg:#f1f4f8;--card:#ffffff;--tx:#13243a;--mu:#6e7d90;--pr:#102f50;--or:#ff875f;--tl:#20bfa7;--rd:#dc5362;--ln:#e5ebf1;--soft:#edf3f8;color-scheme:light}
+body{background:#f1f4f8;color:var(--tx);font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
+.app{max-width:520px;background:#f1f4f8;min-height:100vh;box-shadow:0 0 36px #102f5010}
+.top{background:linear-gradient(145deg,#0d2945,#153e65);color:#fff;padding:24px 20px 30px;border-radius:0 0 28px 28px;box-shadow:0 12px 30px #102f5022}
+.top h1{font-size:21px;font-weight:700;letter-spacing:-.3px}
+.top p{font-size:13px;color:#d5e2ef;opacity:1;margin-top:5px}
+.pad{padding:17px 16px 0}
+.card{border:0;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 7px 22px #193b5b0d}
+.grid{gap:9px}
+.tile{border:0;border-radius:18px;padding:15px 8px;box-shadow:0 5px 16px #193b5b0a}
+.tile b{font-size:26px;color:#153e65}
+.tile span{color:#718196}
+.c-p b{color:#149b88}.c-l b{color:#e58a36}.c-a b{color:#d94f60}.c-v b{color:#5969bd}
+.btn{background:#123756;border-radius:16px;padding:15px 16px;box-shadow:0 5px 12px #12375618}
+.btn.or{background:#ff875f;color:#182b40;box-shadow:0 6px 14px #ff875f30}
+.btn.gh{background:#eaf1f7;color:#173b5b;box-shadow:none}
+.btn.rd{background:#d94f60;color:white}
+input,select,textarea{border:1px solid #dfe7ef;border-radius:15px;background:#fff;padding:14px}
+.nav{background:#fff;border-top:1px solid #e6edf3;box-shadow:0 -8px 22px #183b5b0a}
+.nav button{padding:13px 3px 15px;font-size:12px;color:#718196}
+.nav button.on{color:#123756;box-shadow:inset 0 3px 0 #ff875f}
+.br{background:#fff;border:0;border-radius:18px;padding:16px;box-shadow:0 5px 18px #193b5b0b}
+.chip{padding:5px 11px;font-weight:700}
+.login{padding:54px 22px}
+.logo{font-size:36px;color:#123756;letter-spacing:-1px}
+.face{border-radius:28px;width:178px;height:178px;background:#102b46;border:3px solid #20bfa7}
+.face:before{border-color:#20bfa7}.face:after{border-color:#20bfa7}
+.demo{background:#eaf1f7}
+.emp{padding:13px 0}
+@media(min-width:600px){.app{margin:20px auto;border-radius:28px;overflow:hidden;min-height:calc(100vh - 40px)}}
+
 </style>
 </head>
 <body>
-<div class="app" id="app"><p style="text-align:center;padding:80px 20px 6px;color:#888">جاري التحميل…</p><p id="st" style="text-align:center;color:#888;font-size:13px">النسخة 10 – بدء التشغيل</p></div>
+<div class="app" id="app"><p style="text-align:center;padding:80px 20px 6px;color:#888">جاري التحميل…</p><p id="st" style="text-align:center;color:#888;font-size:13px">النسخة 11 – بدء التشغيل</p></div>
 <script>window.__s=function(t){var e=document.getElementById("st");if(e)e.textContent=t};addEventListener("error",function(e){var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;padding:10px;font:13px sans-serif;direction:ltr";d.textContent="Error: "+(e.message||"script failed")+" "+(e.filename||"").split("/").pop()+":"+(e.lineno||"");document.body.appendChild(d)});addEventListener("unhandledrejection",function(e){var d=document.createElement("div");d.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;padding:10px;font:13px sans-serif;direction:ltr";d.textContent="Error: "+((e.reason&&(e.reason.code||e.reason.message))||e.reason);document.body.appendChild(d)});</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,updateDoc,addDoc,getDoc,writeBatch,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyBLChBlK1ckAanOoJiqLgqQrcSyT_uEAGs",authDomain:"sweet-home-hr-6d3a0.firebaseapp.com",projectId:"sweet-home-hr-6d3a0",storageBucket:"sweet-home-hr-6d3a0.firebasestorage.app",messagingSenderId:"418862592779",appId:"1:418862592779:web:1ff39e2d1c62a0b65a280e",measurementId:"G-HERMH1MRHX"};
-__s('النسخة 10 – 1: تم تحميل المكتبات');
+__s('النسخة 11 – 1: تم تحميل المكتبات');
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 const BR=['السلام','الترعة','قناة السويس'];
 const SH=[
@@ -132,7 +165,7 @@ function render(){
  const a=$('app');
  if(!ready){return}
  if(!me&&pendU){a.innerHTML=`<div class="login"><div class="logo">sweet <em>home</em></div><h2 style="text-align:center;margin:30px 0 8px;color:var(--pr)">تفعيل حساب المدير</h2><p class="mu" style="text-align:center">أول مرة: هذا الحساب (${esc(pendU.email||'')}) سيصبح مدير النظام. تتم هذه الخطوة مرة واحدة فقط.</p><input id="an" placeholder="اسمك"><div class="err">${esc(loginErr)}</div><button class="btn or" onclick="activateAdmin()">تفعيل كمدير</button><button class="btn gh" style="margin-top:10px" onclick="logout()">خروج</button></div>`;return}
- if(!me){a.innerHTML=`<div class="login"><div class="logo">sweet <em>home</em></div><p class="mu" style="text-align:center;margin-top:0">نظام إدارة الموظفين والفروع</p><h2 style="text-align:center;margin:36px 0 16px;color:var(--pr)">مرحباً بك!</h2><input id="em" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"><div class="err">${esc(loginErr)}</div><button class="btn" onclick="login()">تسجيل الدخول</button><p class="mu" style="text-align:center;margin-top:28px">النسخة 10</p></div>`;return}
+ if(!me){a.innerHTML=`<div class="login"><div class="logo">sweet <em>home</em></div><p class="mu" style="text-align:center;margin-top:0">نظام الموارد البشرية والحضور والانصراف</p><h2 style="text-align:center;margin:36px 0 16px;color:var(--pr)">مرحباً بك!</h2><input id="em" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"><div class="err">${esc(loginErr)}</div><button class="btn" onclick="login()">تسجيل الدخول</button><p class="mu" style="text-align:center;margin-top:28px">النسخة 11</p></div>`;return}
  a.innerHTML=me.role=='admin'?adminV():empV();
 }
 async function login(){loginErr='';try{await signInWithEmailAndPassword(auth,$('em').value.trim().toLowerCase(),$('pw').value)}catch(e){loginErr=(e.code=='auth/invalid-credential'||e.code=='auth/wrong-password'||e.code=='auth/user-not-found'?'البريد أو كلمة المرور غير صحيحة ('+e.code+')':e.code=='auth/operation-not-allowed'?'الدخول بالبريد غير مفعّل في Firebase':e.code=='auth/unauthorized-domain'?'الدومين غير مضاف في Authorized domains':e.code=='auth/too-many-requests'?'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة':'خطأ: '+(e.code||e.message));render()}}

@@ -1,40 +1,47 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn(){ return request.auth != null; }
-    function me(){ return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function isAdmin(){ return signedIn() && me().role == 'admin'; }
-    function isManager(){ return signedIn() && me().role in ['admin','branch_manager']; }
-    function sameBranch(b){ return signedIn() && (me().role == 'admin' || (me().role == 'branch_manager' && me().branchId == b)); }
+    function signed() { return request.auth != null; }
+    function hasProf() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function admin() { return hasProf() && prof().role == 'admin'; }
+    function setupOpen() { return !exists(/databases/$(database)/documents/meta/setup); }
 
-    match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || (me().role == 'branch_manager' && resource.data.branchId == me().branchId));
-      // إنشاء أول مدير يتم يدويًا من Firebase Console بعد إنشاء حسابه. لا تسمح للعميل بمنح نفسه دور admin.
-      allow create: if isAdmin() && request.resource.data.role in ['employee','branch_manager'];
-      allow update: if isAdmin() && request.resource.data.role in ['employee','branch_manager'];
-      allow delete: if isAdmin();
+    match /meta/{id} {
+      allow read: if signed();
+      allow create: if signed() && id == 'setup' && setupOpen() && request.resource.data.by == request.auth.uid;
+    }
+    match /users/{u} {
+      allow read: if signed() && (request.auth.uid == u || admin());
+      allow write: if admin() || (signed() && request.auth.uid == u && setupOpen()
+        && request.resource.data.role == 'admin'
+        && request.resource.data.keys().hasOnly(['name','email','role'])
+        && existsAfter(/databases/$(database)/documents/meta/setup));
+    }
+    match /branches/{id} {
+      allow read: if signed();
+      allow write: if admin();
     }
     match /attendance/{id} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow read: if signedIn() && (resource.data.uid == request.auth.uid || sameBranch(resource.data.branchId));
-      allow update, delete: if isManager() && sameBranch(resource.data.branchId);
+      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
+      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.br == prof().br;
+      allow update: if admin() || (hasProf() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist']));
     }
-    match /requests/{id} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow read: if signedIn() && (resource.data.uid == request.auth.uid || sameBranch(resource.data.branchId));
-      allow update: if isManager() && sameBranch(resource.data.branchId);
-      allow delete: if isAdmin();
+    match /leaves/{id} {
+      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
+      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.st == 'pending'
+        && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة'];
+      allow update: if admin();
     }
-    match /employeeInvites/{id} {
-      allow create: if isManager() && sameBranch(request.resource.data.branchId);
-      allow read: if isManager();
-      allow update, delete: if isAdmin();
+    match /tasks/{id} {
+      allow read: if admin() || (hasProf() && resource.data.br == prof().br);
+      allow create, delete: if admin();
+      allow update: if admin() || (hasProf() && resource.data.br == prof().br
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']));
     }
-    match /faceApprovals/{id} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow read, update: if isManager();
-      allow delete: if isAdmin();
-    }
-    match /meta/{id} { allow read: if isAdmin(); allow write: if false; }
   }
 }

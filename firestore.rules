@@ -8,6 +8,12 @@ service cloud.firestore {
     function mgrOf(b) { return hasProf() && prof().role == 'manager' && prof().br == b; }
     function setupOpen() { return !exists(/databases/$(database)/documents/meta/setup); }
 
+    function isDay(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function isTime(v) { return v is string && v.matches('^[0-9]{2}:[0-9]{2}$'); }
+    function ownRequest() { return hasProf() && request.resource.data.uid == request.auth.uid
+      && request.resource.data.br == prof().br && request.resource.data.name == prof().name
+      && request.resource.data.st == 'pending'; }
+
     match /meta/{id} {
       allow read: if signed();
       allow create: if signed() && id == 'setup' && setupOpen() && request.resource.data.by == request.auth.uid;
@@ -37,23 +43,37 @@ service cloud.firestore {
         && id == request.auth.uid + '_' + request.resource.data.date
         || hasProf() && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.date
-        && request.resource.data.br == prof().br;
+        && request.resource.data.br == prof().br
+        && request.resource.data.keys().hasOnly(['uid','br','date','at','st','t','out','dist','fd'])
+        && isDay(request.resource.data.date) && request.resource.data.at == request.time
+        && request.resource.data.st in ['present','late']
+        && request.resource.data.t is string && request.resource.data.t.size() < 20 && request.resource.data.out == '';
       allow update: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist','outAt'])
+        && resource.data.out == '' && request.resource.data.outAt == request.time
+        && request.resource.data.out is string && request.resource.data.out.size() < 20);
     }
     match /leaves/{id} {
       allow read: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid);
       allow create: if admin() || mgrOf(request.resource.data.br)
-        || hasProf() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.st == 'pending'
-        && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة'];
+        || ownRequest()
+        && request.resource.data.keys().hasOnly(['uid','name','br','type','from','to','st'])
+        && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة']
+        && isDay(request.resource.data.from)
+        && (request.resource.data.to == '' || isDay(request.resource.data.to));
       allow update: if admin() || mgrOf(resource.data.br);
     }
     match /permits/{id} {
       allow read: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid);
       allow create: if admin() || mgrOf(request.resource.data.br)
-        || hasProf() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.st == 'pending' && request.resource.data.br == prof().br;
+        || ownRequest()
+        && request.resource.data.keys().hasOnly(['uid','name','br','kind','date','st','mins','from','to'])
+        && request.resource.data.kind in ['late','timed','noreturn'] && isDay(request.resource.data.date)
+        && (request.resource.data.kind == 'late' ? request.resource.data.mins is number
+            : isTime(request.resource.data.from))
+        && (!('from' in request.resource.data) || isTime(request.resource.data.from))
+        && (!('to' in request.resource.data) || isTime(request.resource.data.to))
+        && (!('mins' in request.resource.data) || request.resource.data.mins is number);
       allow update: if admin() || mgrOf(resource.data.br);
     }
     match /tasks/{id} {

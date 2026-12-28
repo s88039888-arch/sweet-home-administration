@@ -5,6 +5,7 @@ service cloud.firestore {
     function hasProf() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function admin() { return hasProf() && prof().role == 'admin'; }
+    function mgrOf(b) { return hasProf() && prof().role == 'manager' && prof().br == b; }
     function setupOpen() { return !exists(/databases/$(database)/documents/meta/setup); }
 
     match /meta/{id} {
@@ -12,35 +13,44 @@ service cloud.firestore {
       allow create: if signed() && id == 'setup' && setupOpen() && request.resource.data.by == request.auth.uid;
     }
     match /users/{u} {
-      allow read: if signed() && (request.auth.uid == u || admin());
-      allow write: if admin() || (signed() && request.auth.uid == u && setupOpen()
-        && request.resource.data.role == 'admin'
-        && request.resource.data.keys().hasOnly(['name','email','role'])
-        && existsAfter(/databases/$(database)/documents/meta/setup));
+      allow read: if signed() && (request.auth.uid == u || admin() || mgrOf(resource.data.br));
+      allow create: if admin() || mgrOf(request.resource.data.br) && request.resource.data.role == 'emp'
+        || (signed() && request.auth.uid == u && setupOpen() && request.resource.data.role == 'admin'
+            && request.resource.data.keys().hasOnly(['name','email','role'])
+            && existsAfter(/databases/$(database)/documents/meta/setup));
+      allow update: if admin()
+        || (mgrOf(resource.data.br) && resource.data.role == 'emp' && request.resource.data.role == 'emp' && request.resource.data.br == resource.data.br)
+        || (signed() && request.auth.uid == u && (!('face' in resource.data) || resource.data.face == null)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['face']))
+        || (signed() && request.auth.uid == u && setupOpen() && request.resource.data.role == 'admin'
+            && request.resource.data.keys().hasOnly(['name','email','role'])
+            && existsAfter(/databases/$(database)/documents/meta/setup));
+      allow delete: if admin() || (mgrOf(resource.data.br) && resource.data.role == 'emp');
     }
     match /branches/{id} {
       allow read: if signed();
       allow write: if admin();
     }
     match /attendance/{id} {
-      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
+      allow read: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid);
       allow create: if hasProf() && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.date
         && request.resource.data.br == prof().br;
-      allow update: if admin() || (hasProf() && resource.data.uid == request.auth.uid
+      allow update: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist']));
     }
     match /leaves/{id} {
-      allow read: if admin() || (hasProf() && resource.data.uid == request.auth.uid);
+      allow read: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid);
       allow create: if hasProf() && request.resource.data.uid == request.auth.uid
         && request.resource.data.st == 'pending'
         && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة'];
-      allow update: if admin();
+      allow update: if admin() || mgrOf(resource.data.br);
     }
     match /tasks/{id} {
       allow read: if admin() || (hasProf() && resource.data.br == prof().br);
-      allow create, delete: if admin();
-      allow update: if admin() || (hasProf() && resource.data.br == prof().br
+      allow create: if admin() || mgrOf(request.resource.data.br);
+      allow delete: if admin() || mgrOf(resource.data.br);
+      allow update: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.br == prof().br
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']));
     }
   }

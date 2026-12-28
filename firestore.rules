@@ -46,6 +46,12 @@ service cloud.firestore {
         && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة'];
       allow update: if admin() || mgrOf(resource.data.br);
     }
+    match /permits/{id} {
+      allow read: if admin() || mgrOf(resource.data.br) || (hasProf() && resource.data.uid == request.auth.uid);
+      allow create: if hasProf() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.st == 'pending' && request.resource.data.br == prof().br;
+      allow update: if admin() || mgrOf(resource.data.br);
+    }
     match /tasks/{id} {
       allow read: if admin() || (hasProf() && resource.data.br == prof().br);
       allow create: if admin() || mgrOf(request.resource.data.br);

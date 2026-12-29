@@ -8,11 +8,7 @@ service cloud.firestore {
     function hasProf() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
     function prof() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function staff() { return hasProf() && prof().role in ['emp','manager']; }
-    function mgrOf(b) { return hasProf() && prof().role == 'manager' && prof().br == b; }
     function own(d) { return staff() && d.uid == request.auth.uid; }
-    function inBranch(uid, b) { return get(/databases/$(database)/documents/users/$(uid)).data.br == b; }
-    // مدير الفرع يسجّل ويقرر لموظفي فرعه، وليس لنفسه
-    function mgrFor(d) { return mgrOf(d.br) && d.uid != request.auth.uid && inBranch(d.uid, d.br); }
 
     function isDay(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function isTime(v) { return v is string && v.matches('^[0-9]{2}:[0-9]{2}$'); }
@@ -21,7 +17,7 @@ service cloud.firestore {
       && request.resource.data.st == 'pending'; }
 
     match /users/{u} {
-      allow read: if admin() || (signed() && request.auth.uid == u) || mgrOf(resource.data.br);
+      allow read: if admin() || (signed() && request.auth.uid == u) ;
       allow create, delete: if admin();
       allow update: if admin();
     }
@@ -30,7 +26,7 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /attendance/{id} {
-      allow read: if admin() || mgrOf(resource.data.br) || own(resource.data);
+      allow read: if admin() || own(resource.data);
       allow create: if admin() || (staff() && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.date
         && request.resource.data.br == prof().br
@@ -47,19 +43,18 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /leaves/{id} {
-      allow read: if admin() || mgrOf(resource.data.br) || own(resource.data);
-      allow create: if admin() || mgrFor(request.resource.data)
+      allow read: if admin() || own(resource.data);
+      allow create: if admin()
         || ownRequest()
         && request.resource.data.keys().hasOnly(['uid','name','br','type','from','to','st'])
         && request.resource.data.type in ['أسبوعية','مفتوحة','طارئة']
         && isDay(request.resource.data.from)
         && (request.resource.data.to == '' || isDay(request.resource.data.to));
-      allow update: if admin() || (mgrOf(resource.data.br) && resource.data.uid != request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st','to']));
+      allow update: if admin();
     }
     match /permits/{id} {
-      allow read: if admin() || mgrOf(resource.data.br) || own(resource.data);
-      allow create: if admin() || mgrFor(request.resource.data)
+      allow read: if admin() || own(resource.data);
+      allow create: if admin()
         || ownRequest()
         && request.resource.data.keys().hasOnly(['uid','name','br','kind','date','st','mins','from','to'])
         && request.resource.data.kind in ['late','timed','noreturn'] && isDay(request.resource.data.date)
@@ -68,14 +63,12 @@ service cloud.firestore {
         && (!('from' in request.resource.data) || isTime(request.resource.data.from))
         && (!('to' in request.resource.data) || isTime(request.resource.data.to))
         && (!('mins' in request.resource.data) || request.resource.data.mins is number);
-      allow update: if admin() || (mgrOf(resource.data.br) && resource.data.uid != request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']));
+      allow update: if admin();
     }
     match /tasks/{id} {
       allow read: if admin() || (staff() && resource.data.br == prof().br);
-      allow create: if admin() || mgrOf(request.resource.data.br);
-      allow delete: if admin() || mgrOf(resource.data.br);
-      allow update: if admin() || mgrOf(resource.data.br) || (staff() && resource.data.br == prof().br
+      allow create, delete: if admin();
+      allow update: if admin() || (staff() && resource.data.br == prof().br
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d']));
     }
   }

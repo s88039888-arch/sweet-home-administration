@@ -85,17 +85,19 @@ input,select,textarea{background:#f3f5ff;border-radius:16px;border-color:#d9ddf2
 </style>
 </head>
 <body>
-<div class="app" id="app"><p style="text-align:center;padding:80px 20px 6px;color:#888">جاري التحميل…</p><p id="st" style="text-align:center;color:#888;font-size:13px">النسخة 22 – بدء التشغيل</p></div>
+<div class="app" id="app"><p style="text-align:center;padding:80px 20px 6px;color:#888">جاري التحميل…</p><p id="st" style="text-align:center;color:#888;font-size:13px">النسخة 24 – بدء التشغيل</p></div>
 <script>window.__s=function(t){var e=document.getElementById("st");if(e)e.textContent=t};addEventListener("error",function(e){var d=document.createElement("div");d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;padding:10px;font:13px sans-serif;direction:ltr";d.textContent="Error: "+(e.message||"script failed")+" "+(e.filename||"").split("/").pop()+":"+(e.lineno||"");document.body.appendChild(d)});addEventListener("unhandledrejection",function(e){var d=document.createElement("div");d.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;padding:10px;font:13px sans-serif;direction:ltr";d.textContent="Error: "+((e.reason&&(e.reason.code||e.reason.message))||e.reason);document.body.appendChild(d)});</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,setDoc,updateDoc,addDoc,getDoc,writeBatch,serverTimestamp,deleteDoc,getDocs,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyAItRE3TLk67rAcdUY5yv9A3FYlWchcHIo",authDomain:"sweet-home-hr-new.firebaseapp.com",projectId:"sweet-home-hr-new",storageBucket:"sweet-home-hr-new.firebasestorage.app",messagingSenderId:"570898252341",appId:"1:570898252341:web:64eb56d9946d3e6030277c"};
-__s('النسخة 22 – 1: تم تحميل المكتبات');
+__s('النسخة 24 – 1: تم تحميل المكتبات');
 const ADMIN_EMAIL='sunbox437@gmail.com',PHONE_DOMAIN='@phone.sweethome.app';
 const digits=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 // يوحّد صيغ الرقم المصري: +20 / 0020 / بدون الصفر
+const loginIds=p=>Array.from({length:6},(_,i)=>p+(i?'.'+(i+1):'')+PHONE_DOMAIN);
+const BAD_LOGIN=['auth/invalid-credential','auth/wrong-password','auth/user-not-found'];
 const normPhone=v=>{let n=digits(v).replace(/[\s\-()+]/g,'');if(n.startsWith('00'))n=n.slice(2);if(/^201\d{9}$/.test(n))n='0'+n.slice(2);if(/^1\d{9}$/.test(n))n='0'+n;return /^01\d{9}$/.test(n)?n:''};
 let RD=null,HS={id:null,rows:[],loading:false},HP={k:'month',from:'',to:''},WK='last';
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
@@ -184,13 +186,13 @@ function render(){
  const a=$('app');
  if(!ready){return}
  A={};if(me)[me,...U].forEach(u=>{const r=recOf(u);if(r)A[u.id]=r});
- if(!me){a.innerHTML=`<div class="login"><div class="logo">sweet <em>home</em></div><p class="mu" style="text-align:center;margin-top:0">نظام إدارة الموظفين والفروع</p><h2 style="text-align:center;margin:36px 0 16px;color:var(--pr)">مرحباً بك!</h2><input id="em" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="رقم الموبايل" autocomplete="username" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"><div class="err">${esc(loginErr)}</div><button class="btn" onclick="login()">تسجيل الدخول</button><p class="mu" style="text-align:center;margin-top:28px">النسخة 22</p></div>`;return}
+ if(!me){a.innerHTML=`<div class="login"><div class="logo">sweet <em>home</em></div><p class="mu" style="text-align:center;margin-top:0">نظام إدارة الموظفين والفروع</p><h2 style="text-align:center;margin:36px 0 16px;color:var(--pr)">مرحباً بك!</h2><input id="em" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="رقم الموبايل" autocomplete="username" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr"><div class="err">${esc(loginErr)}</div><button class="btn" onclick="login()">تسجيل الدخول</button><p class="mu" style="text-align:center;margin-top:28px">النسخة 24</p></div>`;return}
  a.innerHTML=me.role=='emp'?empV():adminV();
 }
-async function login(){loginErr='';const v=$('em').value.trim().toLowerCase(),pw=$('pw').value;let id='';
- if(v.includes('@')){if(v==ADMIN_EMAIL)id=v}else{const p=normPhone(v);if(p)id=p+PHONE_DOMAIN}
- if(!id){loginErr='اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)';render();return}
- try{await signInWithEmailAndPassword(auth,id,pw)}catch(e){loginErr=(['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code)?'رقم الموبايل أو كلمة المرور غير صحيحة':e.code=='auth/operation-not-allowed'?'تسجيل الدخول غير مفعّل في Firebase':e.code=='auth/unauthorized-domain'?'الدومين غير مضاف في Authorized domains':e.code=='auth/too-many-requests'?'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة':'خطأ: '+(e.code||e.message));render()}}
+async function login(){loginErr='';const v=$('em').value.trim().toLowerCase(),pw=$('pw').value;let ids=[];
+ if(v.includes('@')){if(v==ADMIN_EMAIL)ids=[v]}else{const p=normPhone(v);if(p)ids=loginIds(p)}
+ if(!ids.length){loginErr='اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)';render();return}
+ try{for(let i=0;;i++){try{await signInWithEmailAndPassword(auth,ids[i],pw);break}catch(e){if(!BAD_LOGIN.includes(e.code)||i==ids.length-1)throw e}}}catch(e){loginErr=(BAD_LOGIN.includes(e.code)?'رقم الموبايل أو كلمة المرور غير صحيحة':e.code=='auth/operation-not-allowed'?'تسجيل الدخول غير مفعّل في Firebase':e.code=='auth/unauthorized-domain'?'الدومين غير مضاف في Authorized domains':e.code=='auth/too-many-requests'?'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة':'خطأ: '+(e.code||e.message));render()}}
 function logout(){signOut(auth)}
 
 function adminV(){
@@ -215,9 +217,17 @@ function branchRow(b,i){const l=U.filter(e=>e.br==i),c=cnt(l),t=TK.filter(x=>x.b
  return `<button class="br" onclick="go('branches',${i})"><div class="row"><b>${b}</b><span>${me.role=='admin'?`<span class="wa" onclick="event.stopPropagation();waBranch(${i})">واتساب${B[i]&&B[i].phone?'':' (أضف الرقم)'}</span> `:''}<span class="mu">${l.length} موظف</span></span></div><div class="mu">حاضر ${c.p} – متأخر ${c.l} – غائب ${c.a} – إجازة ${c.v}${t.length?' – مهام '+t.filter(x=>x.d).length+'/'+t.length:''}</div><div class="bar"><i style="width:${w(c.p)};background:var(--tl)"></i><i style="width:${w(c.l)};background:var(--or)"></i><i style="width:${w(c.a)};background:var(--rd)"></i><i style="width:${w(c.v)};background:var(--pr)"></i></div></button>`}
 const dec=(id,s)=>updateDoc(doc(db,'leaves',id),{st:s});
 async function addTask(){const t=$('tt').value.trim();if(!t)return;await addDoc(collection(db,'tasks'),{br:me.role=='admin'?+$('tb').value:me.br,text:t,d:false,ts:Date.now()})}
-async function createAccount(email,pw){
+async function createAccount(phone,pw){
  const sa=getAuth(initializeApp(cfg,'sec'+Date.now()));
- const c=await createUserWithEmailAndPassword(sa,email,pw);await signOut(sa);return c.user.uid}
+ for(const email of loginIds(phone)){
+  let c=null;
+  try{c=await createUserWithEmailAndPassword(sa,email,pw)}
+  catch(e){if(e.code!='auth/email-already-in-use')throw e;
+   try{c=await signInWithEmailAndPassword(sa,email,pw)}catch(x){if(!BAD_LOGIN.includes(x.code))throw x}}
+  if(c){await signOut(sa);return{id:c.user.uid,email}}
+ }
+ throw new Error('هذا الرقم استُخدم مرات كثيرة. اكتب كلمة مرور سابقة له')
+}
 // ينقل بيانات الموظف وسجله إلى الحساب الجديد
 async function moveStaff(oldId,newId,data){
  const [att,lv,pm]=await Promise.all(['attendance','leaves','permits'].map(c=>getDocs(query(collection(db,c),where('uid','==',oldId)))));
@@ -241,10 +251,10 @@ async function addStaff(){
  saving=true;
  try{
   if(!needAccount)await updateDoc(doc(db,'users',old.id),data);
-  else{data.email=ph+PHONE_DOMAIN;const id=await createAccount(data.email,pw);
-   if(old)await moveStaff(old.id,id,data);else await setDoc(doc(db,'users',id),data)}
+  else{const{id,email}=await createAccount(ph,pw);data.email=email;
+   if(old&&old.id==id)await updateDoc(doc(db,'users',id),data);else if(old)await moveStaff(old.id,id,data);else await setDoc(doc(db,'users',id),data)}
   msg='<div class="ok">'+(old?'تم حفظ التعديل':'تمت إضافة الموظف')+'</div>';editId=null;HS.id=null}
- catch(e){msg='<div class="err">'+(e.code=='auth/email-already-in-use'?'هذا الرقم له حساب دخول سابق. احذف '+ph+PHONE_DOMAIN+' من Firebase ← Authentication ثم أعد المحاولة':esc(e.code||e.message))+'</div>'}
+ catch(e){msg='<div class="err">'+esc(e.code||e.message)+'</div>'}
  saving=false;render();
 }
 
@@ -422,7 +432,7 @@ async function recSave(){const u=U.find(x=>x.id==$('re').value),k=$('rk').value,
   msg='<div class="ok">تم الحفظ</div>';HS.id=null}catch(e){msg='<div class="err">'+esc(e.code||e.message)+'</div>'}render()}
 function waBranch(i){let ph=((B[i]&&B[i].phone)||'').replace(/\D/g,'');if(!ph){go('branches',i);msg='<div class="err">أضف رقم واتساب مدير الفرع من إعدادات الفرع (للمدير العام)</div>';render();return}if(ph[0]=='0')ph='20'+ph.slice(1);open('https://wa.me/'+ph)}
 const editStaff=id=>{editId=id;msg='';render();scrollTo(0,0)};
-async function delStaff(id){if(!confirm('حذف هذا الموظف من التطبيق؟ (حسابه في Authentication يبقى ويمكن حذفه من Firebase)'))return;try{await deleteDoc(doc(db,'users',id));msg='<div class="ok">تم حذف الموظف</div>'}catch(e){msg='<div class="err">'+esc(e.code||e.message)+'</div>'}render()}
+async function delStaff(id){if(!confirm('حذف هذا الموظف؟ لن يستطيع استخدام التطبيق بعد الحذف.'))return;try{await deleteDoc(doc(db,'users',id));msg='<div class="ok">تم حذف الموظف</div>'}catch(e){msg='<div class="err">'+esc(e.code||e.message)+'</div>'}render()}
 async function addBranch(){const n=$('nb').value.trim();if(!n)return;const id=Math.max(DBR.length-1,...Object.keys(B).map(Number))+1;
  try{await setDoc(doc(db,'branches',String(id)),{name:n,r:100});msg='<div class="ok">تمت إضافة الفرع، افتحه لتحديد موقعه</div>'}catch(e){msg='<div class="err">'+esc(e.code||e.message)+'</div>'}render()}
 async function renameBranch(i){const n=$('bn').value.trim();if(!n)return;try{await setDoc(doc(db,'branches',String(i)),{name:n,phone:$('bph').value.trim()},{merge:true});msg='<div class="ok">تم حفظ الاسم</div>'}catch(e){msg='<div class="err">'+esc(e.code||e.message)+'</div>'}render()}

@@ -16,6 +16,13 @@ service cloud.firestore {
       && request.resource.data.br == prof().br && request.resource.data.name == prof().name
       && request.resource.data.st == 'pending'; }
 
+    // إن كان للفرع باركود فلا يُقبل التسجيل إلا برمزه
+    function qrOk(br, code) { return !exists(/databases/$(database)/documents/qr/$(string(br)))
+      || code == get(/databases/$(database)/documents/qr/$(string(br))).data.code; }
+
+    match /qr/{br} {
+      allow read, write: if admin();
+    }
     match /users/{u} {
       allow read: if admin() || (signed() && request.auth.uid == u) ;
       allow create, delete: if admin();
@@ -30,14 +37,16 @@ service cloud.firestore {
       allow create: if admin() || (staff() && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.date
         && request.resource.data.br == prof().br
-        && request.resource.data.keys().hasOnly(['uid','br','date','sh','at','st','t','out','dist','lat','lng','acc'])
+        && request.resource.data.keys().hasOnly(['uid','br','date','sh','at','st','t','out','dist','lat','lng','acc','qr'])
+        && qrOk(request.resource.data.br, request.resource.data.get('qr', ''))
         && request.resource.data.lat is number && request.resource.data.lng is number
         && request.resource.data.sh == prof().sh
         && isDay(request.resource.data.date) && request.resource.data.at == request.time
         && request.resource.data.st in ['present','late']
         && request.resource.data.t is string && request.resource.data.t.size() < 20 && request.resource.data.out == '');
       allow update: if admin() || (own(resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist','outAt','outLat','outLng'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out','outDist','outAt','outLat','outLng','outQr'])
+        && qrOk(resource.data.br, request.resource.data.get('outQr', ''))
         && resource.data.out == '' && request.resource.data.outAt == request.time
         && request.resource.data.out is string && request.resource.data.out.size() < 20);
       allow delete: if admin();
